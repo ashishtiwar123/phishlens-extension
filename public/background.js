@@ -1,7 +1,23 @@
-chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((message, sender) => {
   if (message.type === "URL_DETECTED") {
-    console.log("URL received:", message.url);
+    const url = message.url;
 
-    // TEMP: just log for now (no ML yet)
+    fetch("http://localhost:5000/analyze_message", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ url: url })   // change key ONLY if ML friend says so
+    })
+      .then(response => response.json())
+      .then(data => {
+        chrome.tabs.sendMessage(sender.tab.id, {
+          type: "ML_RESULT",
+          result: data
+        });
+      })
+      .catch(error => {
+        console.error("ML API Error:", error);
+      });
   }
 });
